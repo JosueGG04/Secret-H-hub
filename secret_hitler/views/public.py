@@ -34,14 +34,40 @@ def chronicle_context(page_number=1):
     return {"games": game_detail_rows(PER_PAGE, page.offset), "page": page}
 
 
-def history_context(player, page_number=1):
+def history_context(player, page_number=1, month=None):
     """One page of a player's appearances, with the pager's own numbers."""
-    page = Page(page_number, count_player_games(player["id"]))
+    page = Page(page_number, count_player_games(player["id"], month))
     return {
-        "history": player_history(player["id"], PER_PAGE, page.offset),
+        "history": player_history(player["id"], PER_PAGE, page.offset, month),
         "page": page,
         "player_id": player["id"],
         "player_name": player["name"],
+        "month": month,
+        "month_label": month_label(month) if month else None,
+    }
+
+
+# The profile shows this many partners and rivals; Matchups has the full lists.
+PROFILE_PAIRS = 5
+
+
+def profile_context(player_id, month=None):
+    """Everything _profile.html needs, all time or for one month, so the page
+    and its fragment can't drift. None for a player who doesn't exist."""
+    detail = player_detail(player_id, month)
+    if not detail:
+        return None
+    names = {p["id"]: p["name"] for p in all_players()}
+    pairs = player_pairs(scope_rosters(month), player_id, names)
+    return {
+        "d": detail,
+        "months": available_months(),
+        "pairs": {
+            "partners": pairs["partners"][:PROFILE_PAIRS],
+            "rivals": pairs["rivals"][:PROFILE_PAIRS],
+            "min_shared": pairs["min_shared"],
+        },
+        **history_context(detail["player"], month=month),
     }
 
 
@@ -94,11 +120,23 @@ def summary():
 
 @bp.route("/player/<int:player_id>")
 def player_page(player_id):
-    detail = player_detail(player_id)
-    if not detail:
+    ctx = profile_context(player_id, valid_month(request.args.get("month")))
+    if not ctx:
         abort(404)
-    return render_template("player.html", d=detail,
-                           **history_context(detail["player"]))
+    return render_template("player.html", **ctx)
+
+
+@bp.route("/player/<int:player_id>/profile")
+def player_profile(player_id):
+    ctx = profile_context(player_id, valid_month(request.args.get("month")))
+    if not ctx:
+        abort(404)
+    resp = make_response(render_template("partials/_profile.html", **ctx))
+    # As with the search: the address bar shows the full page, so a reload or
+    # a shared link opens the same month.
+    resp.headers["HX-Replace-Url"] = url_for(
+        "public.player_page", player_id=player_id, month=ctx["month"])
+    return resp
 
 
 @bp.route("/player/<int:player_id>/games")
@@ -107,8 +145,9 @@ def player_games(player_id):
     if not player:
         abort(404)
     page = valid_page(request.args.get("page"))
+    month = valid_month(request.args.get("month"))
     return render_template("partials/_player_games.html",
-                           **history_context(player, page))
+                           **history_context(player, page, month))
 
 
 @bp.route("/dashboard")

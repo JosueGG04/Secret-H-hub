@@ -4,36 +4,7 @@
 
 <section class="section">
   <a class="backlink" href="{{ url_for('public.index') }}">‹ Back to standings</a>
-  <div class="section-head">
-    <h2>{{ d.player.name }}</h2>
-    <span class="count">Career record</span>
-  </div>
-
-  <div class="pstat-grid">
-    <div class="pstat"><div class="n">{{ d.games }}</div><div class="l">Games</div></div>
-    <div class="pstat"><div class="n">{{ d.wins }}</div><div class="l">Wins</div></div>
-    <div class="pstat"><div class="n red">{{ d.losses }}</div><div class="l">Losses</div></div>
-    <div class="pstat"><div class="n">{{ '%.0f' | format(d.win_rate * 100) }}%</div><div class="l">Win Rate</div></div>
-  </div>
-
-  <div class="role-cards">
-    {% set roles = [('Liberal','lib'), ('Fascist','fas'), ('Hitler','hitler')] %}
-    {% for role, cls in roles %}
-    {% set b = d.by_role[role] %}
-    <div class="role-card {{ cls }}">
-      <h4>As {{ role }}</h4>
-      <div class="big">{{ '%.0f' | format(b.rate * 100) }}%</div>
-      <div class="small">{{ b.wins }} won of {{ b.games }} played</div>
-    </div>
-    {% endfor %}
-  </div>
-
-  <div class="section-head">
-    <h2>Appearances</h2>
-    <span class="count">{{ d.games }} game{{ '' if d.games == 1 else 's' }}</span>
-  </div>
-
-  {% include "partials/_player_games.html" %}
+  {% include "partials/_profile.html" %}
 </section>
 
 {% endblock %}

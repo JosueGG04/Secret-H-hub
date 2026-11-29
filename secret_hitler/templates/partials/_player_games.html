@@ -16,8 +16,11 @@
   </div>
   {% endfor %}
 
-  {{ ui.pager(page, 'public.player_games', '#player-games', player_id=player_id) }}
+  {{ ui.pager(page, 'public.player_games', '#player-games', player_id=player_id, month=month) }}
 {% else %}
-  <p style="color:var(--ink-soft)">No games recorded for {{ player_name }} yet.</p>
+  <p style="color:var(--ink-soft)">
+    {% if month %}No games for {{ player_name }} in {{ month_label }}.
+    {% else %}No games recorded for {{ player_name }} yet.{% endif %}
+  </p>
 {% endif %}
 </div>

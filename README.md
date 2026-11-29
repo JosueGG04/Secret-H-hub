@@ -17,7 +17,9 @@ htmx swaps the leaderboard, stats, and game log in place as you record games.
   - *Hitler assassinated* → Liberal
   - *Six Fascist policies enacted* → Fascist
   - *Hitler elected Chancellor* → Fascist
-- **Per-player pages** with overall record and win rate broken down by role
+- **Per-player pages** with record, how often each role is dealt and the win
+  rate in it, streaks and recent form, a Hitler record, best partners and
+  rivals — all time or filtered to a single month
 - **Game log** with full roster, roles, and outcome; delete a game to correct it
 - **Add players** on the fly
 - **Paged for the long run** — the game log and each player's appearances page

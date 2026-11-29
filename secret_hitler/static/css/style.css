@@ -934,15 +934,49 @@ a:hover { color: var(--oxblood-2); }
 .pstat .l { font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.16em;
   font-size: 10px; color: var(--ink-soft); margin-top: 6px; }
 
-.role-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 26px; }
-.role-card { border: 1px solid var(--gold-line); background: var(--paper); padding: 16px; text-align: center; }
-.role-card h4 { font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.16em;
-  font-size: 12px; margin: 0 0 10px; }
-.role-card.lib h4 { color: var(--liberal); }
-.role-card.fas h4 { color: var(--oxblood); }
-.role-card.hitler h4 { color: var(--ink); }
-.role-card .big { font-family: var(--font-head); font-size: 26px; }
-.role-card .small { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+/* Sidebar of numbers beside the partners, rivals and appearances. */
+.profile-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 18px;
+}
+.profile-side { display: grid; gap: 14px; }
+/* Sticky only where the whole sidebar fits on screen, or its foot is unreachable. */
+@media (min-width: 721px) and (min-height: 980px) {
+  .profile-side { position: sticky; top: 16px; }
+}
+.profile-main > .section-head:first-child { margin-top: 0; }
+/* Partners and rivals share the main column, so they stack sooner than the dashboard's. */
+@media (max-width: 1000px) {
+  .profile-main .dash-grid { grid-template-columns: 1fr; }
+}
+
+.ps-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; }
+.ps-big { font-family: var(--font-head); font-size: 34px; line-height: 1; color: var(--ink); }
+.ps-label {
+  font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.16em;
+  font-size: 10px; color: var(--ink-soft); margin-top: 6px;
+}
+.ps-right { text-align: right; }
+.ps-line {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 0; border-top: 1px solid rgba(198,164,90,0.4);
+}
+.ps-line:first-of-type { border-top: none; padding-top: 0; }
+.ps-empty { color: var(--ink-soft); margin: 0; }
+.profile-side .form-dots { margin: 0 0 10px; }
+
+.role-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-top: 1px solid rgba(198,164,90,0.4);
+}
+.profile-side .split-bar { margin-bottom: 8px; }
+.role-name { font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.16em; font-size: 12px; }
+.role-row.lib .role-name { color: var(--liberal); }
+.role-row.fas .role-name { color: var(--oxblood); }
+.role-row.hitler .role-name { color: var(--ink); }
 
 .backlink {
   font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.16em;
@@ -1089,6 +1123,7 @@ a:hover { color: var(--oxblood-2); }
   background: var(--fascist);
   background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.14) 0 6px, transparent 6px 12px);
 }
+.split-bar > i.hitler { background: var(--ink); }
 .split-foot {
   font-family: var(--font-head);
   text-transform: uppercase;
@@ -1216,8 +1251,8 @@ a:hover { color: var(--oxblood-2); }
   .summary-strip .cell:nth-child(1), .summary-strip .cell:nth-child(2) {
     border-bottom: 1px solid rgba(198,164,90,0.5);
   }
-  .role-cards, .pstat-grid { grid-template-columns: 1fr; }
   .pstat-grid { grid-template-columns: repeat(2,1fr); }
+  .profile-layout { grid-template-columns: 1fr; }
   .board thead { display: none; }
   .board, .board tbody, .board tr, .board td { display: block; width: 100%; }
   .board tbody tr { padding: 12px 4px; position: relative; }
@@ -1237,4 +1272,14 @@ a:hover { color: var(--oxblood-2); }
   .month-tab { letter-spacing: 0.12em; padding: 6px 9px; }
   .pager { gap: 6px; }
   .page-btn { letter-spacing: 0.1em; padding: 6px 9px; min-width: 30px; }
+
+  /* The profile's pairs tables are three short columns, so they stay tables
+     rather than stacking one cell per line like the boards above. */
+  .profile-main .board.pairs { display: table; }
+  .profile-main .board.pairs thead { display: table-header-group; }
+  .profile-main .board.pairs tbody { display: table-row-group; }
+  .profile-main .board.pairs tr { display: table-row; }
+  .profile-main .board.pairs td { display: table-cell; width: auto; padding: 10px 6px; }
+  .profile-main .board.pairs td.num { text-align: right !important; }
+  .profile-main .board.pairs .wrbar { width: 60px; margin-left: auto; }
 }

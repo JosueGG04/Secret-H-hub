@@ -5,6 +5,8 @@ import re
 
 import pytest
 
+from secret_hitler.repository import create_game
+
 
 def _game_ids(html):
     """The game ids rendered, in order, from a Chronicle fragment."""
@@ -123,13 +125,70 @@ def test_the_player_page_shows_ten_of_their_games(client, busy_table):
 
 
 def test_player_totals_cover_every_game_not_just_the_page(client, busy_table):
-    """The header record and the per-role cards must not be paginated."""
+    """The sidebar's record and per-role rows must not be paginated."""
     body = client.get("/player/%d" % busy_table["Ada"]).data.decode()
-    stats = body[body.index('class="pstat-grid"'):body.index('class="role-cards"')]
-    assert ">14</div>" in stats                   # games played, not 10
-    assert "14 game" in body                      # the Appearances count
-    roles = body[body.index('class="role-cards"'):body.index('id="player-games"')]
-    assert "won of 14 played" in roles            # Ada was Liberal every game
+    side = body[body.index('class="profile-side"'):body.index('class="profile-main"')]
+    assert "14 games" in side                     # games played, not 10
+    assert "won of 14" in side                    # Ada was Liberal every game
+    assert "Dealt 14 · 100%" in side
+    assert "14 games" in body[body.index('class="profile-main"'):]   # the Appearances count
+
+
+def test_a_month_scopes_the_whole_profile(client, busy_table):
+    pid = busy_table["Ada"]
+    body = client.get("/player/%d?month=2026-04" % pid).data.decode()
+    side = body[body.index('class="profile-side"'):body.index('class="profile-main"')]
+    assert "4 games" in side and "won of 4" in side
+    assert body.count('class="game win-') == 4
+    assert 'class="pager"' not in body
+    assert "4 games in April 2026" in body
+
+
+def test_the_history_pager_carries_the_month(app, client, busy_table):
+    pid = busy_table["Ada"]
+    with app.app_context():       # an 11th March game, so March needs a second page
+        create_game("2026-03-30", "liberal_policies",
+                    [(busy_table[n], "Hitler" if n == "Bruno" else "Liberal")
+                     for n in ("Ada", "Bruno", "Cleo", "Dov", "Eli")])
+    body = client.get("/player/%d?month=2026-03" % pid).data.decode()
+    assert "/player/%d/games?page=2&amp;month=2026-03" % pid in body
+    r = client.get("/player/%d/games?page=2&month=2026-03" % pid)
+    assert r.data.decode().count('class="game win-') == 1
+
+
+def test_the_profile_fragment_points_the_address_bar_at_the_page(client, busy_table):
+    pid = busy_table["Ada"]
+    r = client.get("/player/%d/profile?month=2026-04" % pid)
+    assert r.status_code == 200
+    assert r.headers["HX-Replace-Url"] == "/player/%d?month=2026-04" % pid
+    assert 'id="profile"' in r.data.decode()
+    assert "<html" not in r.data.decode()
+
+
+def test_a_junk_month_on_the_profile_means_all_time(client, busy_table):
+    pid = busy_table["Ada"]
+    r = client.get("/player/%d/profile?month=garbage" % pid)
+    assert r.headers["HX-Replace-Url"] == "/player/%d" % pid
+    assert "14 games" in r.data.decode()
+
+
+def test_a_month_the_player_sat_out_gets_its_own_empty_state(client, table):
+    body = client.get("/player/%d?month=2026-07" % table["Fern"]).data.decode()
+    assert "No games for Fern in July 2026." in body
+    assert 'class="profile-side"' not in body
+
+
+def test_the_profile_fragment_404s_for_a_stranger(client):
+    assert client.get("/player/9999/profile").status_code == 404
+
+
+def test_partners_and_rivals_link_into_matchups(client, busy_table):
+    pid = busy_table["Ada"]
+    body = client.get("/player/%d?month=2026-04" % pid).data.decode()
+    # Cleo always sat with Ada as a Liberal; Bruno was always the Hitler opposite.
+    assert "/matchups?p=%d&amp;p=%d&amp;month=2026-04" % (pid, busy_table["Cleo"]) in body
+    assert "/matchups?p=%d&amp;p=%d&amp;month=2026-04" % (pid, busy_table["Bruno"]) in body
+    assert "/matchups?p=%d&amp;month=2026-04" % pid in body      # See all
 
 
 def test_the_player_history_fragment_pages(client, busy_table):

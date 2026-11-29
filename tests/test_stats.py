@@ -136,6 +136,44 @@ def test_player_detail_splits_the_record_by_role(app, table):
     assert d["by_role"]["Liberal"]["games"] == 0
 
 
+def test_player_detail_role_shares_add_up(app, table):
+    with app.app_context():
+        d = player_detail(table["Bruno"])
+    assert sum(b["share"] for b in d["by_role"].values()) == pytest.approx(1)
+    assert d["by_role"]["Fascist"]["share"] == pytest.approx(2 / 3)
+
+
+def test_player_detail_streaks_and_form(app, table):
+    with app.app_context():
+        d = player_detail(table["Ada"])
+        short = player_detail(table["Ada"], window=2)
+    # Ada won both July games, then lost in August.
+    assert d["streaks"]["current"] == {"length": 1, "won": False}
+    assert d["streaks"]["best"] == {"length": 2, "span": "Jul 1 – Jul 8", "live": False}
+    assert d["streaks"]["worst"] == {"length": 1, "span": "Aug 2", "live": True}
+    assert d["form"]["dots"] == [1, 1, 0]           # oldest first, fewer than the window
+    assert short["form"] == {"dots": [1, 0], "wins": 1, "rate": 0.5}
+
+
+def test_player_detail_hitler_record(app, table):
+    with app.app_context():
+        eli = player_detail(table["Eli"])["hitler"]
+        ada = player_detail(table["Ada"])["hitler"]
+    assert eli == {"dealt": 2, "wins": 1, "losses": 1, "chancellor": 0, "shot": 1}
+    assert ada["dealt"] == 0
+
+
+def test_player_detail_scopes_to_a_month(app, table):
+    with app.app_context():
+        july = player_detail(table["Ada"], "2026-07")
+        empty = player_detail(table["Ada"], "2026-01")
+        history = player_history(table["Ada"], month="2026-08")
+    assert (july["games"], july["wins"]) == (2, 2)
+    assert july["streaks"]["best"]["live"] is True
+    assert empty["games"] == 0 and empty["streaks"]["best"] is None
+    assert [h["played_on"] for h in history] == ["2026-08-02"]
+
+
 def test_player_history_is_newest_first(app, table):
     with app.app_context():
         history = player_history(table["Bruno"])

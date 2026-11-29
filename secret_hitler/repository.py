@@ -26,10 +26,12 @@ def count_games():
     return get_db().execute("SELECT COUNT(*) c FROM games").fetchone()["c"]
 
 
-def count_player_games(player_id):
+def count_player_games(player_id, month=None):
+    """Seats a player has taken, all time or in one 'YYYY-MM' month."""
     return get_db().execute(
-        "SELECT COUNT(*) c FROM game_players WHERE player_id=?",
-        (player_id,),
+        """SELECT COUNT(*) c FROM game_players gp JOIN games g ON g.id = gp.game_id
+           WHERE gp.player_id=? AND (? IS NULL OR substr(g.played_on, 1, 7) = ?)""",
+        (player_id, month, month),
     ).fetchone()["c"]
 
 
