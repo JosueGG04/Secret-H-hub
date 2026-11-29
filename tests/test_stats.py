@@ -4,7 +4,7 @@ import pytest
 
 from secret_hitler.repository import create_game
 from secret_hitler.stats.dashboard import (
-    awards, game_shape_stats, nights_context, pair_rows,
+    awards, game_shape_stats, nights_context, pair_rows, player_records,
 )
 from secret_hitler.stats.leaderboard import (
     available_months, faction_split, leaderboard_rows, month_label, valid_month,
@@ -220,6 +220,50 @@ def test_awards_drop_tiles_with_no_qualifier(app, table):
         tiles = awards(min_games=1, min_role_games=1)
     for t in tiles:
         assert t["name"] and t["player_id"] and t["value"]
+
+
+def test_win_streaks_rank_each_players_best_run(app, table):
+    with app.app_context():
+        streaks = player_records()["streaks"]
+    # Ada, Cleo and Dov won the two July games, then lost in August.
+    assert [s["name"] for s in streaks] == ["Ada", "Cleo", "Dov"]
+    for s in streaks:
+        assert s["length"] == 2
+        assert s["span"] == "Jul 1 – Jul 8"
+        assert s["live"] is False
+
+
+def test_current_form_needs_a_run_of_two(app, table):
+    with app.app_context():
+        assert player_records()["current"] == []       # everyone's last result broke a run
+
+
+def test_current_form_lists_wins_before_losses(app, busy_table):
+    with app.app_context():
+        r = player_records()
+    assert [(c["name"], c["won"], c["length"]) for c in r["current"]] == [
+        ("Ada", True, 14), ("Cleo", True, 14), ("Dov", True, 14), ("Eli", True, 14),
+        ("Bruno", False, 14),
+    ]
+    assert all(s["live"] for s in r["streaks"])
+
+
+def test_hot_hand_reads_the_last_n_games(app, table):
+    with app.app_context():
+        assert player_records()["hot"] == []           # nobody has 10 games
+        hot = player_records(window=3)["hot"]
+    assert hot[0]["name"] == "Ada"
+    assert hot[0]["dots"] == [1, 1, 0]                 # oldest first
+    assert hot[0]["wins"] == 2
+
+
+def test_hitler_report_splits_how_hitler_games_end(app, table):
+    with app.app_context():
+        report = player_records()["hitler"]
+    # Bruno was Hitler once, under the default minimum of two.
+    assert [(h["name"], h["dealt"], h["wins"], h["losses"], h["chancellor"], h["shot"])
+            for h in report] == [("Eli", 2, 1, 1, 0, 1)]
+    assert report[0]["rate"] == 0.5
 
 
 def test_pairs_need_a_minimum_shared_history(app, table):

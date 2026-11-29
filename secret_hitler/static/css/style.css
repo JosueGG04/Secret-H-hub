@@ -1183,6 +1183,19 @@ a:hover { color: var(--oxblood-2); }
   font-size: 13px;
 }
 
+/* Streaks & Form: last-N results as diamonds, oldest first */
+.form-dots { display: flex; gap: 5px; margin-top: 6px; }
+.form-dots i { width: 8px; height: 8px; transform: rotate(45deg); flex: none; }
+.form-dots i.w { background: var(--liberal); }
+.form-dots i.l { background: var(--oxblood); }
+.live-tag {
+  font-family: var(--font-head);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 10px;
+  color: var(--gold);
+}
+
 /* ---- Footer -------------------------------------------------------------- */
 .footer {
   text-align: center; padding: 20px; margin-top: 6px;

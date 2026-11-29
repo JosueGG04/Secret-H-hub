@@ -12,7 +12,9 @@ from ..search import (
     FACTIONS, SIZES, date_presets, filter_args, parse_filters,
     search_games, search_tally,
 )
-from ..stats.dashboard import awards, game_shape_stats, nights_context, pair_rows
+from ..stats.dashboard import (
+    awards, game_shape_stats, nights_context, pair_rows, player_records,
+)
 from ..stats.matchups import (
     games_by_id, group_stats, pair_record, player_pairs, scope_rosters, shared_games,
 )
@@ -118,6 +120,7 @@ def dashboard():
         summary=summary_stats(),
         shape=game_shape_stats(),
         awards=awards(),
+        records=player_records(),
         pairs=pair_rows(),
         nights=nights_context(),
     )

@@ -106,7 +106,8 @@ def game_shape_stats():
 def _player_tallies():
     """Per-player counters, walked in roster order so streaks stay chronological."""
     rows = get_db().execute(
-        """SELECT gp.player_id, gp.role, gp.won, p.name, g.played_on, g.id AS game_id
+        """SELECT gp.player_id, gp.role, gp.won, p.name, g.played_on, g.id AS game_id,
+                  g.win_condition
            FROM game_players gp
            JOIN games g   ON g.id = gp.game_id
            JOIN players p ON p.id = gp.player_id
@@ -118,12 +119,17 @@ def _player_tallies():
         s = stats.setdefault(r["player_id"], {
             "id": r["player_id"], "name": r["name"], "games": 0,
             "lib_games": 0, "lib_wins": 0, "fas_games": 0, "fas_wins": 0,
-            "hitler": 0, "results": [],
+            "hitler": 0, "hitler_wins": 0, "hitler_chancellor": 0, "hitler_shot": 0,
+            "results": [], "dates": [],
         })
         s["games"] += 1
         s["results"].append(r["won"])
+        s["dates"].append(r["played_on"])
         if r["role"] == "Hitler":
             s["hitler"] += 1
+            s["hitler_wins"] += r["won"]
+            s["hitler_chancellor"] += r["win_condition"] == "hitler_chancellor"
+            s["hitler_shot"] += r["win_condition"] == "hitler_executed"
         if role_faction(r["role"]) == "Liberal":
             s["lib_games"] += 1
             s["lib_wins"] += r["won"]
@@ -133,20 +139,46 @@ def _player_tallies():
     return stats
 
 
-def _longest_run(results, target):
-    best = run = 0
-    for won in results:
+def _best_run(results, target):
+    """Longest run of `target` as (length, start_idx, end_idx); (0, None, None) if none.
+
+    Ties go to the most recent run, so a streak still going is the one reported.
+    """
+    best, start, end = 0, None, None
+    run = 0
+    for i, won in enumerate(results):
         run = run + 1 if won == target else 0
-        best = max(best, run)
-    return best
+        if run and run >= best:
+            best, start, end = run, i - run + 1, i
+    return best, start, end
+
+
+def _current_run(results):
+    """The trailing run as (length, won); (0, None) for a player with no games."""
+    if not results:
+        return 0, None
+    last = results[-1]
+    length = 0
+    for won in reversed(results):
+        if won != last:
+            break
+        length += 1
+    return length, last
+
+
+def _date_span(first, last):
+    """'2026-07-01', '2026-08-02' -> 'Jul 1 – Aug 2'; one label if they match."""
+    a = " ".join(_night_label(first)).strip()
+    b = " ".join(_night_label(last)).strip()
+    return a if a == b else "%s – %s" % (a, b)
 
 
 def awards(min_games=5, min_role_games=3):
     """Superlatives for the hall of fame. Tiles with no qualifier are dropped."""
     stats = _player_tallies()
     for s in stats.values():
-        s["streak"] = _longest_run(s["results"], 1)
-        s["drought"] = _longest_run(s["results"], 0)
+        s["streak"] = _best_run(s["results"], 1)[0]
+        s["drought"] = _best_run(s["results"], 0)[0]
 
     def pick(candidates, value):
         """Highest value wins; ties break on games played, then name — as in leaderboard_rows."""
@@ -184,6 +216,51 @@ def awards(min_games=5, min_role_games=3):
         lambda s: "%d" % s["hitler"], lambda s: "times dealt Hitler")
 
     return tiles
+
+
+def player_records(limit=5, window=10, min_streak=2, min_hitler=2):
+    """Ranked lists for the Streaks & Form panels, all from one walk of the seats.
+
+    One entry per player in each list; ties break on games played, then name,
+    as in awards().
+    """
+    everyone = list(_player_tallies().values())
+
+    streaks, current, hot, hitler = [], [], [], []
+    for s in everyone:
+        length, start, end = _best_run(s["results"], 1)
+        if length >= min_streak:
+            streaks.append({"id": s["id"], "name": s["name"], "games": s["games"],
+                            "length": length,
+                            "span": _date_span(s["dates"][start], s["dates"][end]),
+                            "live": end == len(s["results"]) - 1})
+
+        length, won = _current_run(s["results"])
+        if length >= min_streak:
+            current.append({"id": s["id"], "name": s["name"],
+                            "length": length, "won": bool(won)})
+
+        if s["games"] >= window:
+            dots = s["results"][-window:]
+            hot.append({"id": s["id"], "name": s["name"], "games": s["games"],
+                        "wins": sum(dots), "rate": sum(dots) / window, "dots": dots})
+
+        if s["hitler"] >= min_hitler:
+            hitler.append({"id": s["id"], "name": s["name"], "dealt": s["hitler"],
+                           "wins": s["hitler_wins"],
+                           "losses": s["hitler"] - s["hitler_wins"],
+                           "chancellor": s["hitler_chancellor"],
+                           "shot": s["hitler_shot"],
+                           "rate": s["hitler_wins"] / s["hitler"]})
+
+    streaks.sort(key=lambda d: (-d["length"], -d["games"], d["name"].lower()))
+    current.sort(key=lambda d: (-d["length"], not d["won"], d["name"].lower()))
+    hot.sort(key=lambda d: (-d["rate"], -d["games"], d["name"].lower()))
+    hitler.sort(key=lambda d: (-d["rate"], -d["dealt"], d["name"].lower()))
+
+    return {"streaks": streaks[:limit], "current": current[:limit],
+            "hot": hot[:limit], "hitler": hitler[:limit],
+            "window": window, "min_hitler": min_hitler}
 
 
 def pair_rows(min_together=4, limit=6):

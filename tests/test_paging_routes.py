@@ -233,3 +233,10 @@ def test_the_nights_panel_is_gated_on_there_being_any_games(client):
     body = client.get("/dashboard").data.decode()
     assert "No games recorded yet" in body
     assert 'id="game-nights"' not in body
+
+
+def test_the_dashboard_shows_streaks_and_form(client, busy_table):
+    body = client.get("/dashboard").data.decode()
+    for panel in ("Longest Win Streaks", "Current Form", "Hot Hand", "Hitler Report"):
+        assert panel in body
+    assert "W14" in body and "L14" in body
