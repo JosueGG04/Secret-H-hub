@@ -1,0 +1,88 @@
+{# One player: who they win with, and who they beat (or lose to). A name
+   opens that pair head to head on this page. #}
+{% set me = picked[0] %}
+<div>
+  <div class="section-head">
+    <h2>{{ names[me] }}</h2>
+    <span class="count">{{ scope }} · {{ one.min_shared }}+ games shared</span>
+  </div>
+
+  {% if one.partners or one.rivals %}
+  <div class="dash-grid">
+
+    <div class="panel">
+      <h3 class="panel-head">Best Partners</h3>
+      {% if one.partners %}
+      <table class="board pairs">
+        <thead>
+          <tr><th>Partner</th><th class="num">Together</th><th class="num">Win Rate</th></tr>
+        </thead>
+        <tbody>
+          {% for d in one.partners %}
+          <tr>
+            <td>
+              <a class="pname" href="{{ url_for('public.matchups', p=[me, d.id], month=month) }}"
+                 title="{{ names[me] }} and {{ d.name }} head to head">{{ d.name }}</a>
+              <div class="rolemix">Same side</div>
+            </td>
+            <td class="num">
+              <span class="record"><span class="w">{{ d.wins }}</span><span class="sep">–</span><span class="l">{{ d.losses }}</span></span>
+              <div class="rolemix">{{ d.games }} games</div>
+            </td>
+            <td class="num">
+              <span class="wr">{{ '%.0f' | format(d.rate * 100) }}%</span>
+              <div class="wrbar"><i style="width: {{ d.rate * 100 }}%"></i></div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="color:var(--ink-soft)">Nobody has shared a side with {{ names[me] }} {{ one.min_shared }} times{{ in_scope }}.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-head">Rivals</h3>
+      {% if one.rivals %}
+      <table class="board pairs">
+        <thead>
+          <tr><th>Rival</th><th class="num">Opposed</th><th class="num">Verdict</th></tr>
+        </thead>
+        <tbody>
+          {% for d in one.rivals %}
+          <tr>
+            <td>
+              <a class="pname" href="{{ url_for('public.matchups', p=[me, d.id], month=month) }}"
+                 title="{{ names[me] }} and {{ d.name }} head to head">{{ d.name }}</a>
+              <div class="rolemix">Opposite sides</div>
+            </td>
+            <td class="num">
+              <span class="record"><span class="w">{{ d.wins }}</span><span class="sep">–</span><span class="l">{{ d.losses }}</span></span>
+              <div class="rolemix">{{ d.games }} games</div>
+            </td>
+            <td class="num">
+              {% if d.edge > 0 %}
+              <span class="wr">+{{ d.edge }}</span>
+              <div class="rolemix">{{ names[me] }} leads</div>
+              {% elif d.edge < 0 %}
+              <span class="wr" style="color:var(--oxblood)">−{{ -d.edge }}</span>
+              <div class="rolemix">{{ d.name }} leads</div>
+              {% else %}
+              <span class="wr" style="color:var(--ink-soft)">Even</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="color:var(--ink-soft)">Nobody has faced {{ names[me] }} {{ one.min_shared }} times{{ in_scope }}.</p>
+      {% endif %}
+    </div>
+
+  </div>
+  {% else %}
+  <p style="color:var(--ink-soft)">{{ names[me] }} hasn't shared {{ one.min_shared }} games with anyone{{ in_scope }}.</p>
+  {% endif %}
+</div>

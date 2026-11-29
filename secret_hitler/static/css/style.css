@@ -576,7 +576,7 @@ a:hover { color: var(--oxblood-2); }
 
 /* ---- Chip forms: the match search and the record-a-game form ------------ */
 
-.search-form .hint { color: var(--ink-soft); }   /* .hint is tuned for the dark log panel */
+.search-form .hint, .matchup-form .hint { color: var(--ink-soft); }   /* .hint is tuned for the dark log panel */
 .section-head a.count:hover { color: var(--oxblood); }
 
 /* Form rows: a label column and a control column, stacked on phones. */
@@ -846,6 +846,80 @@ a:hover { color: var(--oxblood-2); }
 @media (max-width: 720px) {
   .outcome-faction, .track-name { width: 100%; }
 }
+
+/* ---- Matchups ------------------------------------------------------------- */
+
+.matchup-stack > * + * { margin-top: 30px; }
+.matchup-stack .pstat-grid { margin-bottom: 18px; }
+#matchup-results { transition: opacity 0.15s; }
+#matchup-results.htmx-request { opacity: 0.5; }
+.matchup-intro { max-width: 60ch; line-height: 1.6; color: var(--ink-soft); }
+.matchup-names { margin: -8px 0 16px; font-size: 15px; color: var(--ink-soft); }
+.matchup-panel { margin-top: 18px; }
+.pstat .n .red { color: var(--oxblood); }
+/* The players being compared, ringed on each game card. */
+.chip.picked { outline: 2px solid var(--oxblood); outline-offset: 1px; }
+
+/* Head to head: the big score, a verdict, and the breakdown lines. */
+.matchup-big { font-family: var(--font-head); font-size: 30px; line-height: 1.2; color: var(--ink); }
+.matchup-big .sep { margin: 0 6px; color: var(--ink-soft); }
+.matchup-big .l { color: var(--oxblood); }
+.matchup-big .who {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.matchup-bar { width: 100%; margin: 10px 0 0; }
+.matchup-verdict {
+  margin: 6px 0 0;
+  font-family: var(--font-head);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.matchup-lines { margin-top: 16px; }
+.matchup-line {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px dashed rgba(198,164,90,0.6);
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.matchup-line b { font-family: var(--font-head); font-weight: 400; font-size: 15px; color: var(--ink); }
+.matchup-line small { min-width: 56px; font-size: 11px; text-align: right; }
+
+/* Every pair: partners above the diagonal, rivals below, each cell the row
+   player's record. The gold deepens with their win rate. */
+.matchup-legend { margin: 0 0 12px; font-size: 13px; font-style: italic; color: var(--ink-soft); }
+.matchup-grid-wrap { overflow-x: auto; }
+.matchup-grid { border-collapse: collapse; margin: 0 auto; }
+.matchup-grid th {
+  padding: 6px 8px;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+.matchup-grid tbody th { text-align: right; }
+.matchup-grid td {
+  min-width: 70px;
+  padding: 8px 6px;
+  text-align: center;
+  border: 1px solid rgba(198,164,90,0.55);
+  background: rgba(216,178,90, calc(var(--rate, 0) * 0.6));
+}
+.matchup-grid td b { display: block; font-family: var(--font-head); font-weight: 400; font-size: 15px; color: var(--ink); }
+.matchup-grid td small { font-size: 10px; color: var(--ink-soft); }
+.matchup-grid td.self { background: var(--cream-2); color: var(--gold); }
+.matchup-grid td.empty { color: var(--ink-soft); }
 
 /* ---- Player page --------------------------------------------------------- */
 

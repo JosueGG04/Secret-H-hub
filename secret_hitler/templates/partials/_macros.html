@@ -32,8 +32,9 @@
 
 {# One game in a list: date, outcome, roster. Shared by the Chronicle and the
    match search. Macros don't see the template context, so is_admin is passed.
-   The search shows notes, since they're one of the things it matches on. #}
-{% macro game_card(g, is_admin, show_notes=False) -%}
+   The search shows notes, since they're one of the things it matches on, and
+   the Matchups page rings the players it's comparing (highlight: player ids). #}
+{% macro game_card(g, is_admin, show_notes=False, highlight=()) -%}
   <div class="game {{ 'win-lib' if g.winning_faction == 'Liberal' else 'win-fas' }}" id="game-{{ g.id }}">
     <div class="game-top">
       <div>
@@ -55,7 +56,7 @@
     </div>
     <div class="roster">
       {% for r in g.roster %}
-      <span class="chip {{ 'won' if r.won else '' }}">
+      <span class="chip {{ 'won' if r.won else '' }}{{ ' picked' if r.player_id in highlight }}">
         <span class="dot {{ 'hitler' if r.role == 'Hitler' else ('fas' if r.role == 'Fascist' else 'lib') }}"></span>
         <span class="nm">{{ r.name }}</span>
         <span class="pill {{ 'hitler' if r.role == 'Hitler' else ('fas' if r.role == 'Fascist' else 'lib') }}">{{ r.role }}</span>
@@ -79,7 +80,8 @@
 {# A player as a toggle chip. Ticking it (tick_name=tick_value) reveals its
    role buttons (role_name=<role>) via CSS :has, no script. The role buttons
    always submit, so whoever reads the form ignores them for unticked players.
-   Shared by the match search and the record-a-game form. #}
+   With no roles it's a plain toggle, as on the Matchups page.
+   Shared by the match search, the record-a-game form and the Matchups page. #}
 {% macro player_chip(p, tick_name, tick_value, role_name, roles, role, ticked) -%}
 <div class="pfilter">
   <label class="pf-who">
@@ -88,6 +90,7 @@
     <span class="pf-mark" aria-hidden="true"></span>
     <span class="pf-name">{{ p.name }}</span>
   </label>
+  {% if roles %}
   <span class="pf-roles" role="radiogroup" aria-label="Role for {{ p.name }}">
     {% for value, short, title, css in roles %}
     <label class="pf-role {{ css }}" title="{{ title }}">
@@ -97,6 +100,7 @@
     </label>
     {% endfor %}
   </span>
+  {% endif %}
 </div>
 {%- endmacro %}
 

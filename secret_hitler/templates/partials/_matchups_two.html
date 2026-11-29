@@ -1,0 +1,103 @@
+{# Two players head to head: as partners, as rivals, and every pairing of
+   roles they've held. Records read from A's side, except a line labelled
+   with B's name, which is B's. #}
+{% set a, b = picked[0], picked[1] %}
+{% set A, B = names[a], names[b] %}
+{% set role_css = {'Liberal': 'lib', 'Fascist': 'fas', 'Hitler': 'hitler'} %}
+{% set pt, rv = two.partners, two.rivals %}
+
+{% macro line(label, wins, games) -%}
+<div class="matchup-line">
+  <span>{{ label }}</span>
+  {% if games %}
+  <b>{{ wins }}–{{ games - wins }}</b>
+  <small>{{ games }} game{{ '' if games == 1 else 's' }}</small>
+  {% else %}
+  <b class="none">—</b>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+<div>
+  <div class="section-head">
+    <h2>{{ A }} &amp; {{ B }}</h2>
+    <span class="count">{{ scope }}</span>
+  </div>
+
+  {% if two.games %}
+  <div class="pstat-grid">
+    <div class="pstat"><div class="n">{{ two.games }}</div><div class="l">Games together</div></div>
+    <div class="pstat"><div class="n">{{ pt.games }}</div><div class="l">As partners</div></div>
+    <div class="pstat"><div class="n">{{ rv.games }}</div><div class="l">As rivals</div></div>
+    <div class="pstat">
+      <div class="n">{% if pt.games %}{{ '%.0f' | format(pt.rate * 100) }}%{% else %}—{% endif %}</div>
+      <div class="l">Win rate together</div>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <div class="panel">
+      <h3 class="panel-head">As Partners</h3>
+      {% if pt.games %}
+      <div class="matchup-big"><span class="w">{{ pt.wins }}</span><span class="sep">–</span><span class="l">{{ pt.losses }}</span></div>
+      <div class="wrbar matchup-bar"><i style="width: {{ pt.rate * 100 }}%"></i></div>
+      <div class="matchup-lines">
+        {{ line('Both Liberal', pt.Liberal.wins, pt.Liberal.games) }}
+        {{ line('Both Fascist (or Hitler)', pt.Fascist.wins, pt.Fascist.games) }}
+      </div>
+      {% else %}
+      <p style="color:var(--ink-soft)">Never on the same side{{ in_scope }}.</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-head">As Rivals</h3>
+      {% if rv.games %}
+      <div class="matchup-big">
+        <span class="who">{{ A }}</span> <span class="w">{{ rv.a_wins }}</span><span class="sep">–</span><span class="w">{{ rv.b_wins }}</span> <span class="who">{{ B }}</span>
+      </div>
+      <p class="matchup-verdict">
+        {% if rv.edge > 0 %}{{ A }} leads by {{ rv.edge }}
+        {% elif rv.edge < 0 %}{{ B }} leads by {{ -rv.edge }}
+        {% else %}Dead even{% endif %}
+      </p>
+      <div class="matchup-lines">
+        {{ line(A ~ ' as the Liberal', rv.a_liberal.wins, rv.a_liberal.games) }}
+        {{ line(B ~ ' as the Liberal', rv.b_liberal.wins, rv.b_liberal.games) }}
+      </div>
+      {% else %}
+      <p style="color:var(--ink-soft)">Never on opposite sides{{ in_scope }}.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel matchup-panel">
+    <h3 class="panel-head">Role Matchups</h3>
+    <table class="board">
+      <thead>
+        <tr><th>{{ A }}</th><th>{{ B }}</th><th class="num">Games</th><th class="num">Result</th></tr>
+      </thead>
+      <tbody>
+        {% for m in two.matchups %}
+        <tr>
+          <td><span class="pill {{ role_css[m.a_role] }}">{{ m.a_role }}</span></td>
+          <td><span class="pill {{ role_css[m.b_role] }}">{{ m.b_role }}</span></td>
+          <td class="num">{{ m.games }}</td>
+          <td class="num">
+            {% if m.partners %}
+            <span class="record"><span class="w">{{ m.a_wins }}</span><span class="sep">–</span><span class="l">{{ m.games - m.a_wins }}</span></span>
+            <div class="rolemix">together</div>
+            {% else %}
+            <span class="record"><span class="w">{{ m.a_wins }}</span><span class="sep">–</span><span class="w">{{ m.b_wins }}</span></span>
+            <div class="rolemix">{{ A }} – {{ B }}</div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color:var(--ink-soft)">{{ A }} and {{ B }} haven't played together{{ in_scope }}.</p>
+  {% endif %}
+</div>

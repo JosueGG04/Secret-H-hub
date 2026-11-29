@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Matchups — Secret Hitler Records{% endblock %}
+{% block body %}
+{% import "partials/_macros.html" as ui %}
+
+<section class="section">
+  <div class="section-head">
+    <h2>Matchups</h2>
+    <a class="count" href="{{ url_for('public.matchups') }}">Clear</a>
+  </div>
+
+  {# Every pick re-runs the comparison; the results endpoint rewrites the URL bar
+     back to /matchups?… so the comparison can be reloaded or shared. #}
+  <form id="matchup-form" class="matchup-form"
+        hx-get="{{ url_for('public.matchups_results') }}"
+        hx-target="#matchup-results"
+        hx-swap="outerHTML"
+        hx-indicator="#matchup-results"
+        hx-trigger="change, submit">
+
+    <div class="frow">
+      <span class="frow-label" id="matchup-when">When</span>
+      <div class="frow-body" role="radiogroup" aria-labelledby="matchup-when">
+        <div class="opts">
+          {{ ui.radio_chip('month', '', 'All time', not month) }}
+          {% for m in months %}
+          {{ ui.radio_chip('month', m.value, m.label, month == m.value) }}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="frow">
+      <span class="frow-label" id="matchup-players">Players</span>
+      <div class="frow-body">
+        <div class="pfilter-grid" role="group" aria-labelledby="matchup-players">
+          {% for p in players %}
+          {{ ui.player_chip(p, 'p', p.id, none, [], none, p.id in picked) }}
+          {% endfor %}
+        </div>
+        <p class="hint">One player for their partners and rivals, two to put them head to head,
+          three or more to see the group.</p>
+      </div>
+    </div>
+
+    <noscript><button class="btn" type="submit">Compare</button></noscript>
+  </form>
+</section>
+
+<section class="section">
+  {% include "partials/_matchups.html" %}
+</section>
+
+{% endblock %}

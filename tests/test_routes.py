@@ -219,6 +219,7 @@ def _highlighted_nav_links(client, path):
 @pytest.mark.parametrize("path, active", [
     ("/", "Standings"),
     ("/dashboard", "Dashboard"),
+    ("/matchups", "Matchups"),
 ])
 def test_the_nav_marks_the_current_page(client, path, active):
     """The 'on' class comes from a request.endpoint comparison in base.html,

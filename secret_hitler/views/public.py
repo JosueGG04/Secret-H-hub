@@ -13,7 +13,12 @@ from ..search import (
     search_games, search_tally,
 )
 from ..stats.dashboard import awards, game_shape_stats, nights_context, pair_rows
-from ..stats.leaderboard import leaderboard_context, valid_month
+from ..stats.matchups import (
+    games_by_id, group_stats, pair_record, player_pairs, scope_rosters, shared_games,
+)
+from ..stats.leaderboard import (
+    available_months, leaderboard_context, month_label, valid_month,
+)
 from ..stats.players import (
     game_detail_rows, player_detail, player_history, summary_stats,
 )
@@ -146,4 +151,62 @@ def search_results():
     page = ctx["page"].number
     resp.headers["HX-Replace-Url"] = url_for(
         "public.search", **ctx["args"], **({"page": page} if page > 1 else {}))
+    return resp
+
+
+def matchups_context(args):
+    """The Matchups page for the players in ?p= (repeated), all time or one
+    ?month=. What it shows depends on how many are picked: one player's
+    partners and rivals, two players head to head, or a group."""
+    players = all_players()
+    names = {p["id"]: p["name"] for p in players}
+    wanted = set()
+    for raw in args.getlist("p"):
+        try:
+            wanted.add(int(raw))
+        except ValueError:
+            pass
+    # Roster order, so the same picks always read the same way round.
+    picked = [p["id"] for p in players if p["id"] in wanted]
+    month = valid_month(args.get("month"))
+    rosters = scope_rosters(month)
+
+    ctx = {
+        "players": players,
+        "names": names,
+        "picked": picked,
+        "month": month,
+        "month_label": month_label(month) if month else None,
+        "months": available_months(),
+        "args": {"p": picked, "month": month},     # url_for drops a None month
+    }
+    if len(picked) == 1:
+        ctx["one"] = player_pairs(rosters, picked[0], names)
+    elif len(picked) == 2:
+        ctx["two"] = pair_record(rosters, *picked)
+    elif len(picked) > 2:
+        ctx["group"] = group_stats(rosters, picked, names)
+
+    if len(picked) > 1:
+        together = shared_games(rosters, picked)
+        ctx["page"] = page = Page(valid_page(args.get("page")), len(together))
+        ctx["games"] = games_by_id(
+            [g["id"] for g in together[page.offset:page.offset + PER_PAGE]])
+    return ctx
+
+
+@bp.route("/matchups")
+def matchups():
+    return render_template("matchups.html", **matchups_context(request.args))
+
+
+@bp.route("/matchups/results")
+def matchups_results():
+    ctx = matchups_context(request.args)
+    resp = make_response(render_template("partials/_matchups.html", **ctx))
+    # As with the search: the address bar shows the full page, so a reload or
+    # a shared link opens the same comparison.
+    page = ctx.get("page")
+    extra = {"page": page.number} if page and page.number > 1 else {}
+    resp.headers["HX-Replace-Url"] = url_for("public.matchups", **ctx["args"], **extra)
     return resp

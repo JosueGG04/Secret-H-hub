@@ -1,0 +1,41 @@
+{% import "partials/_macros.html" as ui %}
+{# The Matchups page's results: swapped whole on every pick, month change and
+   page turn. What it shows depends on how many players are picked. #}
+<div id="matchup-results" class="matchup-stack">
+{% set n = picked | length %}
+{% set scope = month_label or 'All time' %}
+{% set in_scope = ' in ' ~ month_label if month_label else '' %}
+
+{% if n == 0 %}
+  <div class="section-head">
+    <h2>Pick some players</h2>
+    <span class="count">{{ scope }}</span>
+  </div>
+  <p class="matchup-intro">Pick <b>one</b> player to see who they win with and who they beat,
+    <b>two</b> to put them head to head as partners and as rivals, or <b>three or more</b>
+    to see how the group does together.</p>
+{% elif n == 1 %}
+  {% include "partials/_matchups_one.html" %}
+{% elif n == 2 %}
+  {% include "partials/_matchups_two.html" %}
+{% else %}
+  {% include "partials/_matchups_group.html" %}
+{% endif %}
+
+{% if n > 1 %}
+  <div>
+    <div class="section-head">
+      <h2>Games Together</h2>
+      <span class="count">{{ page.total }} game{{ '' if page.total == 1 else 's' }}{{ in_scope }}</span>
+    </div>
+    {% if games %}
+      {% for g in games %}
+      {{ ui.game_card(g, is_admin, show_notes=True, highlight=picked) }}
+      {% endfor %}
+      {{ ui.pager(page, 'public.matchups_results', '#matchup-results', **args) }}
+    {% else %}
+    <p style="color:var(--ink-soft)">They haven't all sat at the same table{{ in_scope }}.</p>
+    {% endif %}
+  </div>
+{% endif %}
+</div>

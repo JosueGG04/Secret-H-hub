@@ -45,6 +45,9 @@
           <span class="sep">◆</span>
           <a href="{{ url_for('public.search') }}"
              class="{{ 'on' if request.endpoint == 'public.search' }}">Search</a>
+          <span class="sep">◆</span>
+          <a href="{{ url_for('public.matchups') }}"
+             class="{{ 'on' if request.endpoint == 'public.matchups' }}">Matchups</a>
         </nav>
       </header>
       {% block body %}{% endblock %}
